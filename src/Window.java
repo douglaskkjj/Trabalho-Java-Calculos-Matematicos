@@ -2,6 +2,10 @@ import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.awt.event.ActionEvent;
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
 
 public class Window extends JFrame {
 
@@ -23,6 +27,10 @@ public class Window extends JFrame {
         txsenha.setBounds(160, 77, 220, 35);
         getContentPane().add(txsenha);
 
+        checkLembrar = new JCheckBox("Lembrar senha");
+        checkLembrar.setBounds(160, 110, 150, 20);
+        getContentPane().add(checkLembrar);
+
         btnEntrar = new JButton(new AbstractAction("Entrar") {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -39,8 +47,17 @@ public class Window extends JFrame {
                     txsenha.requestFocus();
                     return;
                 }
-                if(email.equalsIgnoreCase("admin") && senha.equalsIgnoreCase("admin")){
+
+                String[] dados = lerLogin();
+                String usuarioSalvo = dados[0];
+                String senhaSalva = dados[1];
+
+
+                if(email.equalsIgnoreCase("adm") && senha.equalsIgnoreCase("adm")){
                     JOptionPane.showMessageDialog(null, "Acesso autorizado");
+                    if(checkLembrar.isSelected()){
+                        salvarLogin(email, senha);
+                    }
                     getContentPane().removeAll();
                     repaint();
 
@@ -55,13 +72,63 @@ public class Window extends JFrame {
         getContentPane().add(btnEntrar);
 
     }
+    private void salvarLogin(String email, String senha) {
+        try {
+            FileWriter writer = new FileWriter("login.txt");
+            writer.write("usuario=" + email + "\n");
+            writer.write("senha=" + senha);
+            writer.close();
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(null, "Erro ao salvar login");
+        }
+    }
 
+    private String[] lerLogin() {
+        String usuario = "";
+        String senha = "";
 
-    private JButton btnEntrar;
-    private JTextField txEmail;
-    private JPasswordField txsenha;
-    private JLabel lblemail;
-    private JLabel lblSenha;
+        try {
+            BufferedReader reader = new BufferedReader(new FileReader("login.txt"));
+            String linha;
+
+            while ((linha = reader.readLine()) != null) {
+                if (linha.startsWith("usuario=")) {
+                    usuario = linha.split("=")[1];
+                }
+                if (linha.startsWith("senha=")) {
+                    senha = linha.split("=")[1];
+                }
+            }
+
+            reader.close();
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(null, "Erro ao ler arquivo");
+        }
+
+        return new String[]{usuario, senha};
+    }
+
+    private void carregarLogin() {
+        try {
+            BufferedReader reader = new BufferedReader(new FileReader("login.txt"));
+            String linha;
+
+            while ((linha = reader.readLine()) != null) {
+                if (linha.startsWith("usuario=")) {
+                    txEmail.setText(linha.split("=")[1]);
+                }
+                if (linha.startsWith("senha=")) {
+                    txsenha.setText(linha.split("=")[1]);
+                }
+            }
+
+            reader.close();
+            checkLembrar.setSelected(true);
+
+        } catch (IOException e) {
+
+        }
+    }
 
     public Window(){
         setSize(500, 300);
@@ -69,11 +136,19 @@ public class Window extends JFrame {
         setLayout(null);
         setResizable(false);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        componenteCriar();
-        setVisible(true);
 
+        componenteCriar();
+        carregarLogin();
+
+        setVisible(true);
     }
 
+    private JButton btnEntrar;
+    private JTextField txEmail;
+    private JPasswordField txsenha;
+    private JLabel lblemail;
+    private JLabel lblSenha;
+    private JCheckBox checkLembrar;
 
     private JPanel applyDiscountPanel;
     private JTextField txtDescInicial, txtDesc, txtResultadoDesc;
@@ -140,7 +215,6 @@ public class Window extends JFrame {
 
         home();
         setVisible(true);
-
     }
 
     private void home(){
@@ -217,7 +291,7 @@ public class Window extends JFrame {
         //  PAINEL DESCOBRIR VALOR ORIGINAL
         originalValuePanel = new JPanel();
         originalValuePanel.setBounds(690,200,330,180);
-        titleOriginalValue = BorderFactory.createTitledBorder(BorderFactory.createLineBorder(Color.BLUE),"Aplicar desconto %");
+        titleOriginalValue = BorderFactory.createTitledBorder(BorderFactory.createLineBorder(Color.BLUE),"Qual era valor original");
         titleOriginalValue.setTitleFont(titleFont);
         titleOriginalValue.setTitleJustification(TitledBorder.CENTER);
         originalValuePanel.setBorder(titleOriginalValue);
@@ -250,7 +324,6 @@ public class Window extends JFrame {
 
     // ------ DESCONTO -----
     public void CalcularDescontoWindow(JPanel panel){
-        ApplyDiscount applyDiscount = new ApplyDiscount();
 
         lblDescInicial = new JLabel("Valor Inicial R$");
         lblDescInicial.setBounds(10, 35, 100, 20);
@@ -296,7 +369,7 @@ public class Window extends JFrame {
                     JOptionPane.showMessageDialog(null, "'Valor Inicial' precisa ser diferente de 0");
                 }
                 else{
-                    double resultado = applyDiscount.Resultado(a, b);
+                    double resultado = MathUtils.aplicarDesconto(a, b);
                     txtResultadoDesc.setText(String.valueOf(resultado));
                 }
                 }
@@ -310,7 +383,6 @@ public class Window extends JFrame {
 
     // ------ ACRESCIMO -----
     public void CalcularAcrescimoWindow(JPanel panel){
-        Increase increase = new Increase();
 
         lblIncrInicial = new JLabel("Valor Inicial R$");
         lblIncrInicial.setBounds(28, 35, 100, 20);
@@ -356,7 +428,7 @@ public class Window extends JFrame {
                     JOptionPane.showMessageDialog(null, "'Valor Inicial' precisa ser diferente de 0");
                 }
                 else{
-                    double resultado = increase.incrementar(a, b);
+                    double resultado = MathUtils.aplicarAcrescimo(a, b);
                     txtResultIncr.setText(String.format("%.2f", resultado));
                 }
             }
@@ -371,7 +443,6 @@ public class Window extends JFrame {
 
     // ------ AMOSTRAGEM 1 -----
     public void CalcularSamplingWindow(JPanel panel) {
-        Sampling sampling = new Sampling();
         lblSampTotal = new JLabel("Total");
         lblSampTotal.setBounds(87, 35, 300, 20);
         panel.add(lblSampTotal);
@@ -416,7 +487,7 @@ public class Window extends JFrame {
                     JOptionPane.showMessageDialog(null, "'Total' precisa ser diferente de 0");
                 }
                 else{
-                    double resultado = sampling.CalcularPercent(a, b);
+                    double resultado = MathUtils.amostragem(a, b);
                     txtCorrespondeSamp.setText(String.valueOf(resultado));
                 }
             } catch (NumberFormatException ex){
@@ -427,7 +498,6 @@ public class Window extends JFrame {
 }
     // AMOSTRAGEM 2
     public void CalcularPercentage (JPanel panel) {
-        PercentageCalculator percentageCalculator = new PercentageCalculator();
         lblPercTotal = new JLabel("Total");
         lblPercTotal.setBounds(86, 35, 300, 20);
         panel.add(lblPercTotal);
@@ -472,7 +542,7 @@ public class Window extends JFrame {
                     JOptionPane.showMessageDialog(null, "'Total' precisa ser diferente de 0");
                 }
                 else{
-                    double resultado = percentageCalculator.Calcular(a, b);
+                    double resultado = MathUtils.calcularPorcentagem(a, b);
                     txtCorrespondePerc.setText(String.format("%.2f", resultado));
                 }
             } catch (NumberFormatException ex){
@@ -481,6 +551,8 @@ public class Window extends JFrame {
         });
         panel.add(btnPercentage);
     }
+
+    // VALOR ERA A E PAGUEI B, QUAL DESCONTO
     public void PercentChangeWindow(JPanel panel){
         PercentChange percentChange = new PercentChange();
 
@@ -540,6 +612,7 @@ public class Window extends JFrame {
         panel.add(btnPercOff);
     }
 
+    //  VARIAÇAO DELTA
     public void DeltaVariationWindow(JPanel panel){
         Delta delta = new Delta();
 
@@ -599,6 +672,7 @@ public class Window extends JFrame {
         panel.add(btnDelta);
     }
 
+    //  QUAL ERA VALOR ORIGINAL
     public void OriginalValueWindow(JPanel panel){
         OriginalValue originalValue = new OriginalValue();
 
@@ -658,9 +732,8 @@ public class Window extends JFrame {
         panel.add(btnOriginal);
     }
 
+    //  REGRA DE TRÊS
     public void regraTresWindow(JPanel panel){
-        RegraTres regraTres = new RegraTres();
-
         lblA = new JLabel("a:");
         lblA.setBounds(17, 35, 300, 20);
         panel.add(lblA);
@@ -707,8 +780,8 @@ public class Window extends JFrame {
                     JOptionPane.showMessageDialog(null, "'a' precisa ser diferente de 0");
                 }
                 else{
-                    double R2 = regraTres.RegraTres(a, b, R1);
-                    txtR2.setText(String.format("%.2f", R2));
+                    double resultado = MathUtils.regraTres(a, b, R1);
+                    txtR2.setText(String.format("%.2f", resultado));
 
                 }
             }
@@ -717,6 +790,7 @@ public class Window extends JFrame {
         panel.add(btnRegraTres);
     }
 
+    //  GERADOR DE SENHA
     public void generatePassWindow(JPanel panel){
     Password password = new Password();
 
